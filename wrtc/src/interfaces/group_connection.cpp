@@ -347,6 +347,45 @@ namespace wrtc::interfaces {
             // TODO: Support for system audio
             return;
         }
+        // MEDIA_PROBE: observe incoming Opus RTP without changing call behavior.
+        if (packet.PayloadType() == 111) {
+            auto& probe = rtp_probe_stats_[packet.Ssrc()];
+            const uint16_t sequence = packet.SequenceNumber();
+            ++probe.packets;
+
+            if (!probe.initialized) {
+                probe.last_sequence = sequence;
+                probe.initialized = true;
+            } else {
+                const uint16_t delta =
+                    static_cast<uint16_t>(sequence - probe.last_sequence);
+
+                if (delta > 0 && delta < 0x8000) {
+                    if (delta > 1) probe.lost += delta - 1;
+                    probe.last_sequence = sequence;
+                } else {
+                    ++probe.reordered;
+                }
+            }
+
+            const int64_t now = webrtc::TimeMillis();
+            if (now - last_rtp_probe_log_ms_ >= 1000) {
+                last_rtp_probe_log_ms_ = now;
+                for (auto& [ssrc, stats] : rtp_probe_stats_) {
+                    if (stats.packets || stats.lost || stats.reordered) {
+                        RTC_LOG(LS_INFO)
+                            << "[MEDIA_PROBE][RTP] ssrc=" << ssrc
+                            << " packets=" << stats.packets
+                            << " seq_gaps=" << stats.lost
+                            << " reordered_or_duplicate=" << stats.reordered;
+                    }
+                    stats.packets = 0;
+                    stats.lost = 0;
+                    stats.reordered = 0;
+                }
+            }
+        }
+
         const std::string endpoint = std::to_string(packet.Ssrc());
         if (packet.HasExtension(webrtc::kRtpExtensionAudioLevel)) {
             webrtc::AudioLevel audio_level;

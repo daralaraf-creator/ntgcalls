@@ -3,6 +3,8 @@
 //
 
 #pragma once
+#include <cstdint>
+#include <unordered_map>
 
 #include <wrtc/interfaces/native_network_interface.hpp>
 #include <wrtc/interfaces/network_interface.hpp>
@@ -14,6 +16,15 @@
 namespace wrtc::interfaces {
 
     class GroupConnection final: public NativeNetworkInterface {
+    struct RtpProbeState {
+        uint16_t last_sequence = 0;
+        uint64_t packets = 0;
+        uint64_t lost = 0;
+        uint64_t reordered = 0;
+        bool initialized = false;
+    };
+    std::unordered_map<uint32_t, RtpProbeState> rtp_probe_stats_;
+    int64_t last_rtp_probe_log_ms_ = 0;
         int64_t last_network_activity_ms_ = 0;
         uint32_t outgoing_audio_ssrc_ = 0, outgoing_video_ssrc_ = 0;
         std::vector<models::SsrcGroup> outgoing_video_ssrc_groups_;
