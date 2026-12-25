@@ -165,6 +165,14 @@ jobs:
           "${{ steps.python.outputs.path }}" setup.py build_lib --target=${{ matrix.target }}
         shell: bash
 
+      - name: Upload Android ARMv7 static library
+        if: matrix.target == 'android'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ntgcalls-android-armeabi-v7a-media-probe
+          path: targets/android/app/src/main/jni/ntgcalls/armeabi-v7a/libntgcalls.a
+          if-no-files-found: error
+
       - name: Upload artifact
         if: matrix.artifact != ''
         uses: actions/upload-artifact@v7
