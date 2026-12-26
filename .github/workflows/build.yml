@@ -165,6 +165,20 @@ jobs:
           "${{ steps.python.outputs.path }}" setup.py build_lib --target=${{ matrix.target }}
         shell: bash
 
+      - name: Build Android ARMv7 AAR
+        if: matrix.target == 'android'
+        working-directory: targets/android
+        run: bash ./gradlew --no-daemon :app:assembleRelease
+        shell: bash
+
+      - name: Upload Android ARMv7 AAR
+        if: matrix.target == 'android'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ntgcalls-android-armeabi-v7a-aar
+          path: targets/android/app/build/outputs/aar/*.aar
+          if-no-files-found: error
+
       - name: Upload Android ARMv7 static library
         if: matrix.target == 'android'
         uses: actions/upload-artifact@v7
